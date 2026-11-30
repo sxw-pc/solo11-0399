@@ -1,0 +1,61 @@
+{
+  "sources": [
+    {
+      "id": "read-pods",
+      "version": 1,
+      "labels": [
+        "ops"
+      ],
+      "rules": [
+        "get:pods",
+        "list:pods"
+      ],
+      "withdrawn": true
+    }
+  ],
+  "aggregate": {
+    "id": "ops-role",
+    "version": 1,
+    "selector": [
+      "ops"
+    ]
+  },
+  "bindings": [
+    {
+      "subject": "agent-1",
+      "namespace": "prod"
+    }
+  ],
+  "actions": [
+    {
+      "kind": "use",
+      "receipt": "before",
+      "subject": "agent-1",
+      "namespace": "prod",
+      "resource": "pods",
+      "verb": "get",
+      "at": 10
+    },
+    {
+      "kind": "revoke",
+      "subject": "agent-1",
+      "namespace": "prod",
+      "at": 12
+    },
+    {
+      "kind": "use",
+      "receipt": "late",
+      "subject": "agent-1",
+      "namespace": "prod",
+      "resource": "pods",
+      "verb": "get",
+      "at": 13
+    },
+    {
+      "kind": "ack",
+      "subject": "agent-1",
+      "namespace": "prod",
+      "at": 14
+    }
+  ]
+}
