@@ -4,6 +4,7 @@ import argparse
 import json
 import sqlite3
 from .rbac import RoleBook
+from .rbac_report import build_report
 
 
 def run(db_path, scenario, command='demo'):
@@ -20,7 +21,8 @@ def run(db_path, scenario, command='demo'):
         effective = book.aggregate(aggregate['id'], aggregate['version'], set(aggregate['selector']))
         trace.append({'stage': 'aggregate', 'effective_rules': sorted(effective)})
         if command == 'role-source':
-            return {'outcome': 'effective' if effective else 'empty', 'trace': trace}
+            return {'outcome': 'effective' if effective else 'empty', 'trace': trace,
+                    'evidence_report': build_report(book, aggregate['id'], [])}
         for binding in scenario['bindings']:
             book.bind(binding['subject'], aggregate['id'], binding['namespace'], aggregate['version'])
         for action in scenario['actions']:
@@ -42,10 +44,11 @@ def run(db_path, scenario, command='demo'):
                 raise ValueError('unknown action kind')
         audits = [book.audit(b['subject'], aggregate['id'], b['namespace'])
                   for b in scenario['bindings']]
+        evidence_report = build_report(book, aggregate['id'], scenario['bindings'])
         denied = any(x['stage']=='use' and not x['allowed'] for x in trace)
         outcome = 'recheck' if any(a['status']=='recheck' for a in audits) else 'denied' if denied else 'resolved'
         return {'outcome': outcome,
-                'trace': trace, 'audits': audits}
+                'trace': trace, 'audits': audits, 'evidence_report': evidence_report}
     finally:
         db.close()
 
