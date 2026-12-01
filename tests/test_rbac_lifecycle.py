@@ -14,7 +14,7 @@ class RbacLifecycleTests(unittest.TestCase):
         self.roles = RoleBook(self.db)
         self.roles.source('reader', 1, {'team-a'}, {'get:pods', 'list:pods'})
         self.roles.aggregate('aggregate', 1, {'team-a'})
-        self.roles.bind('service-a', 'aggregate', 'prod', 1)
+        self.roles.bind('service-a', 'aggregate', 'prod', 1, bound_at=5)
 
     def tearDown(self):
         self.db.close()
@@ -33,7 +33,7 @@ class RbacLifecycleTests(unittest.TestCase):
         self.assertEqual(self.roles.aggregate('aggregate', 2, {'team-a'}), set())
         stale = self.roles.resolve('service-a', 'prod', 'pods', 'get', 'aggregate', 10)
         self.assertFalse(stale.allowed)
-        self.roles.bind('service-a', 'aggregate', 'prod', 2)
+        self.roles.bind('service-a', 'aggregate', 'prod', 2, bound_at=11)
         fresh = self.roles.resolve('service-a', 'prod', 'pods', 'get', 'aggregate', 10)
         self.assertFalse(fresh.allowed)
         self.assertEqual(fresh.reason, 'rule absent')
@@ -42,7 +42,7 @@ class RbacLifecycleTests(unittest.TestCase):
         self.roles.source('writer', 1, {'team-b'}, {'update:pods'})
         self.assertEqual(self.roles.aggregate('aggregate', 2, {'team-a', 'team-b'}),
                          {'get:pods', 'list:pods', 'update:pods'})
-        self.roles.bind('service-a', 'aggregate', 'prod', 2)
+        self.roles.bind('service-a', 'aggregate', 'prod', 2, bound_at=11)
         decision = self.roles.resolve('service-a', 'prod', 'pods', 'update', 'aggregate', 10)
         self.assertTrue(decision.allowed)
         self.assertEqual(decision.proof, ('reader', 'writer'))

@@ -3,6 +3,14 @@
 import hashlib
 import json
 
+from . import auth_proof
+from .auth_proof import (
+    RootAuthority,
+    export_json,
+    import_json,
+    verify_auth_proof,
+)
+
 
 def build_report(book, aggregate_id: str, bindings: list[dict]) -> dict:
     db = book.db
@@ -33,3 +41,31 @@ def build_report(book, aggregate_id: str, bindings: list[dict]) -> dict:
             'aggregate_version': aggregate['version'] if aggregate else None,
             'source_versions': json.loads(aggregate['source_versions']) if aggregate else {},
             'receipt_count': len(receipts), 'audits': audits}
+
+
+# ---------------------------------------------------------------------------
+# Independent offline proof verification and export helpers.
+#
+# These functions take only files on disk: the verifier never opens a role
+# database, trusts only the pinned root bundle and the synthetic authority key.
+# ---------------------------------------------------------------------------
+
+def load_authority(path: str) -> RootAuthority:
+    return RootAuthority.from_json(import_json(path))
+
+
+def verify_proof_file(package_path: str, root_path: str, authority_path: str) -> dict:
+    package = import_json(package_path)
+    trusted_bundle = import_json(root_path)
+    authority = load_authority(authority_path)
+    result = verify_auth_proof(package, trusted_bundle, authority)
+    return {'ok': result.ok, 'reason': result.reason,
+            'allowed': result.allowed, 'aggregate_version': result.aggregate_version}
+
+
+def export_proof(path: str, package: dict) -> None:
+    export_json(path, package)
+
+
+def export_root(path: str, bundle: dict) -> None:
+    export_json(path, bundle)

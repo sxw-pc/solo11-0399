@@ -24,7 +24,8 @@ def run(db_path, scenario, command='demo'):
             return {'outcome': 'effective' if effective else 'empty', 'trace': trace,
                     'evidence_report': build_report(book, aggregate['id'], [])}
         for binding in scenario['bindings']:
-            book.bind(binding['subject'], aggregate['id'], binding['namespace'], aggregate['version'])
+            book.bind(binding['subject'], aggregate['id'], binding['namespace'],
+                      aggregate['version'], binding.get('bound_at'))
         for action in scenario['actions']:
             if command == 'permission-resolution' and action['kind'] != 'use':
                 continue
